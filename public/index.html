@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Upscale Leads</title>
+  <meta name="description" content="Cari leads hotel, homestay, restoran, cafe & tour agent se-Indonesia: WhatsApp, alamat, email & sosial media.">
+  <meta name="theme-color" content="#081428">
+  <meta name="color-scheme" content="dark">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/dashboard" aria-label="Upscale Leads">
+        <span class="wordmark">upscale<b>.</b></span><span class="brand-tag">leads</span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/dashboard" data-route="dashboard"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg><span>Dashboard</span></a>
+        <a href="#/search" data-route="search"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2m0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12"/></svg><span>Cari Leads</span></a>
+        <a href="#/maps" data-route="maps"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7m0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5"/></svg><span>Import Link Maps</span></a>
+        <a href="#/leads" data-route="leads"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h16v2H4z"/></svg><span>Database</span><em class="count" id="navCount">0</em></a>
+        <a href="#/pipeline" data-route="pipeline"><svg viewBox="0 0 24 24"><path d="M3 4h5v16H3zm6.5 0h5v11h-5zM16 4h5v7h-5z"/></svg><span>Pipeline CRM</span></a>
+        <a href="#/campaign" data-route="campaign"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2m5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1s-1.1-1.5-1.1-2.9 .7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6 0l.9-1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3"/></svg><span>Kampanye WA</span></a>
+        <a href="#/sources" data-route="sources"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8m9.4 5.1-2-.4a7.5 7.5 0 0 0-.6-1.5l1.1-1.7-2.1-2.1-1.7 1.1a7.5 7.5 0 0 0-1.5-.6l-.4-2h-3l-.4 2a7.5 7.5 0 0 0-1.5.6L5.6 7.4 3.5 9.5l1.1 1.7a7.5 7.5 0 0 0-.6 1.5l-2 .4v3l2 .4a7.5 7.5 0 0 0 .6 1.5l-1.1 1.7 2.1 2.1 1.7-1.1a7.5 7.5 0 0 0 1.5.6l.4 2h3l.4-2a7.5 7.5 0 0 0 1.5-.6l1.7 1.1 2.1-2.1-1.1-1.7a7.5 7.5 0 0 0 .6-1.5l2-.4z" transform="scale(.92) translate(1 0)"/></svg><span>Sumber & Pengaturan</span></a>
+      </nav>
+      <div class="side-foot">
+        <div class="user-box" id="userBox" hidden><div class="avatar" id="userAvatar"></div><div class="who"><b id="userName"></b><small id="userEmail"></small></div><button class="icon-btn" id="logoutBtn" title="Keluar" aria-label="Keluar"><svg viewBox="0 0 24 24"><path d="M10 3H4v18h6v-2H6V5h4zm5.6 4.6L14.2 9l2 2H9v2h7.2l-2 2 1.4 1.4L20 12z"/></svg></button></div>
+        <div class="live"><i></i><span id="serverState">memeriksa server…</span></div>
+        <button class="btn ghost sm" id="installBtn" hidden>Pasang aplikasi</button>
+        <small>Powered by <a href="https://upscale.asia" target="_blank" rel="noopener">UPSCALE</a></small>
+      </div>
+    </aside>
+
+    <main class="main" id="view" tabindex="-1"></main>
+  </div>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <a href="#/dashboard" data-route="dashboard"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg>Home</a>
+    <a href="#/search" data-route="search"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2m0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12"/></svg>Cari</a>
+    <a href="#/maps" data-route="maps"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7m0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5"/></svg>Maps</a>
+    <a href="#/leads" data-route="leads"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h16v2H4z"/></svg>Leads</a>
+    <a href="#/pipeline" data-route="pipeline"><svg viewBox="0 0 24 24"><path d="M3 4h5v16H3zm6.5 0h5v11h-5zM16 4h5v7h-5z"/></svg>CRM</a>
+    <a href="#/campaign" data-route="campaign"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2"/></svg>WA</a>
+    <a href="#/sources" data-route="sources"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/><path d="M11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4z"/></svg>Atur</a>
+  </nav>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="/js/regions.js"></script>
+  <script src="/js/db.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

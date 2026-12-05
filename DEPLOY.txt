@@ -1,0 +1,397 @@
+================================================================================
+  UPSCALE LEADS — PANDUAN DEPLOY
+  Versi aplikasi: 1.5 (PWA + server Node.js + scraper Python/Playwright)
+================================================================================
+
+Pilih SATU cara deploy:
+
+  A. VPS Ubuntu + PM2 + Nginx + HTTPS ......... DISARANKAN untuk dipakai tim harian
+  B. Docker (VPS / server kantor) ............. paling ringkas bila sudah pakai Docker
+  C. Google Colab + ngrok ..................... HANYA untuk demo (mati sendiri ±12 jam)
+
+Setelah deploy, lanjutkan ke bagian D (pengaturan pertama), E (update & backup),
+dan F (mengatasi masalah).
+
+
+--------------------------------------------------------------------------------
+ 0. PERSIAPAN
+--------------------------------------------------------------------------------
+
+0.1 Spesifikasi server minimal
+    - Ubuntu 22.04 atau 24.04 LTS (64-bit)
+    - 2 vCPU, RAM 4 GB (Playwright/Chromium butuh memori; 2 GB masih bisa
+      tetapi Maps Gratis & Browser Stealth jadi lambat)
+    - Disk 20 GB
+    - Contoh penyedia: Biznet Gio, IDCloudHost, DigitalOcean (Singapura),
+      AWS Lightsail, Google Cloud.
+
+0.2 Domain
+    - Siapkan subdomain, mis. leads.upscale.asia
+    - Di pengelola DNS domain, buat A record:
+          Nama  : leads
+          Tipe  : A
+          Nilai : <IP publik VPS>
+    - Tunggu 5–30 menit sampai DNS aktif. Cek dengan:  ping leads.upscale.asia
+
+0.3 File yang dibutuhkan
+    - upscale-leads.zip (kode aplikasi)
+
+0.4 API key (semua OPSIONAL — aplikasi tetap jalan tanpa key memakai
+    OpenStreetMap + opsi gratis Playwright)
+    - GOOGLE_PLACES_API_KEY ... console.cloud.google.com → aktifkan
+                                "Places API (New)" → Credentials → API key
+    - SERPER_API_KEY .......... serper.dev (2.500 query gratis sekali)
+    - Token Apify ............. console.apify.com → Settings → API & Integrations
+                                (bisa diisi 5–10 token lewat aplikasi)
+    - Key Firecrawl ........... firecrawl.dev → API Keys
+                                (bisa diisi hingga 20 key lewat aplikasi)
+
+
+================================================================================
+ A. DEPLOY DI VPS UBUNTU (PM2 + NGINX + HTTPS)
+================================================================================
+
+A.1 Masuk ke server & perbarui sistem
+    ssh root@<IP-VPS>
+    adduser upscale                      # buat user khusus aplikasi
+    usermod -aG sudo upscale
+    su - upscale
+    sudo apt update && sudo apt upgrade -y
+
+A.2 Pasang Node.js 22, Python, Nginx & alat bantu
+    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+    sudo apt install -y nodejs python3 python3-venv python3-pip unzip nginx
+    node -v        # harus v22.x
+    python3 -V     # harus 3.10 atau lebih baru
+
+A.3 Unggah & ekstrak aplikasi
+    Dari komputer Anda (bukan di server):
+        scp upscale-leads.zip upscale@<IP-VPS>:/home/upscale/
+    Di server:
+        cd ~
+        unzip upscale-leads.zip
+        cd upscale-leads
+
+A.4 Pasang dependensi Node + browser untuk Browser Stealth
+    npm ci --omit=dev
+    sudo npx playwright install-deps chromium     # library sistem untuk Chromium
+    npx playwright install chromium               # browser untuk playwright-extra
+
+A.5 Pasang opsi gratis Python (Maps Gratis, pencarian gratis)
+    Ubuntu 23.04+ melarang pip ke sistem, jadi pakai virtualenv:
+        python3 -m venv .venv
+        .venv/bin/pip install -r scrapers/requirements.txt
+        .venv/bin/python -m playwright install chromium
+
+A.6 Buat file konfigurasi .env
+    cp .env.example .env
+    nano .env
+
+    Isi minimal:
+        PORT=3000
+        HOST=127.0.0.1                  # hanya bisa diakses lewat Nginx
+        ADMIN_EMAIL=nama.anda@upscale.asia
+        ADMIN_PASSWORD=<password kuat, min. 8 karakter>
+        ALLOWED_EMAIL_DOMAINS=upscale.asia
+        PYTHON_BIN=/home/upscale/upscale-leads/.venv/bin/python
+
+    Disarankan:
+        SESSION_SECRET=<hasil perintah: openssl rand -hex 32>
+
+    Opsional (isi yang dimiliki):
+        GOOGLE_PLACES_API_KEY=...
+        SERPER_API_KEY=...
+        APIFY_API_TOKENS=token1,token2      # atau isi lewat aplikasi
+        FIRECRAWL_API_KEYS=key1,key2        # atau isi lewat aplikasi
+
+    Simpan: Ctrl+O, Enter, Ctrl+X.
+    Amankan file:  chmod 600 .env
+
+A.7 Uji jalan sekali
+    npm start
+    Pastikan muncul:
+        ✓ Akun admin dibuat: nama.anda@upscale.asia
+        Upscale Leads berjalan di http://127.0.0.1:3000
+        Browser Stealth (playwright-extra): siap ...
+        Opsi gratis (Python): siap (pencarian + Playwright)
+    Hentikan dengan Ctrl+C.
+
+    Setelah akun admin dibuat, HAPUS baris ADMIN_PASSWORD dari .env
+    (password sudah tersimpan ter-hash di data/users.json).
+
+A.8 Jalankan permanen dengan PM2 (otomatis hidup lagi saat server restart)
+    sudo npm install -g pm2
+    pm2 start server/index.js --name upscale-leads --max-memory-restart 1500M
+    pm2 save
+    pm2 startup
+        → salin & jalankan perintah "sudo env PATH=..." yang ditampilkan
+    pm2 status            # harus "online"
+    pm2 logs upscale-leads
+
+A.9 Pasang Nginx sebagai reverse proxy
+    sudo nano /etc/nginx/sites-available/upscale-leads
+
+    Isi (ganti domain bila berbeda):
+    ------------------------------------------------------------------
+    server {
+        listen 80;
+        server_name leads.upscale.asia;
+
+        client_max_body_size 5m;
+
+        location / {
+            proxy_pass http://127.0.0.1:3000;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Connection "";
+
+            # WAJIB: hasil pencarian dikirim bertahap (streaming)
+            proxy_buffering off;
+            proxy_cache off;
+            proxy_read_timeout 900s;
+            proxy_send_timeout 900s;
+        }
+    }
+    ------------------------------------------------------------------
+
+    sudo ln -s /etc/nginx/sites-available/upscale-leads /etc/nginx/sites-enabled/
+    sudo rm -f /etc/nginx/sites-enabled/default
+    sudo nginx -t                 # harus "syntax is ok"
+    sudo systemctl reload nginx
+
+A.10 Firewall
+    sudo ufw allow OpenSSH
+    sudo ufw allow 'Nginx Full'
+    sudo ufw enable
+    sudo ufw status
+
+A.11 HTTPS gratis (Let's Encrypt) — WAJIB agar PWA bisa dipasang
+    sudo apt install -y certbot python3-certbot-nginx
+    sudo certbot --nginx -d leads.upscale.asia
+        → isi email, setujui syarat, pilih redirect HTTP ke HTTPS
+    Sertifikat diperpanjang otomatis. Uji perpanjangan:
+        sudo certbot renew --dry-run
+
+A.12 Selesai
+    Buka https://leads.upscale.asia → login dengan ADMIN_EMAIL.
+    Lanjut ke bagian D.
+
+
+================================================================================
+ B. DEPLOY DENGAN DOCKER
+================================================================================
+
+Dockerfile sudah berisi Node 22, Python, Playwright, BeautifulSoup,
+playwright-extra & Chromium.
+
+B.1 Pasang Docker (Ubuntu)
+    curl -fsSL https://get.docker.com | sudo sh
+    sudo usermod -aG docker $USER      # lalu logout & login lagi
+
+B.2 Siapkan aplikasi & .env
+    unzip upscale-leads.zip && cd upscale-leads
+    cp .env.example .env && nano .env
+        (isi seperti langkah A.6, TETAPI:
+         - HOST dibiarkan kosong
+         - PYTHON_BIN=python3)
+    mkdir -p data
+
+B.3 Build & jalankan
+    docker build -t upscale-leads .
+    docker run -d --name upscale-leads \
+      --restart unless-stopped \
+      -p 127.0.0.1:3000:3000 \
+      -v $(pwd)/data:/app/data \
+      --env-file .env \
+      --shm-size=1g \
+      upscale-leads
+
+    Keterangan:
+      -v .../data:/app/data  → akun karyawan & API key tidak hilang saat update
+      --shm-size=1g          → mencegah Chromium crash
+      127.0.0.1:3000         → hanya bisa diakses lewat Nginx
+
+    Cek log:  docker logs -f upscale-leads
+
+B.4 Nginx + HTTPS
+    Ikuti langkah A.9 sampai A.11 (konfigurasi Nginx sama persis).
+
+B.5 Platform cloud berbasis Docker (Railway, Render, Fly.io, Cloud Run)
+    - Deploy dari Dockerfile.
+    - Tambahkan Persistent Volume/Disk ke /app/data (WAJIB, kalau tidak
+      akun & key hilang setiap deploy).
+    - Isi Environment Variables sesuai .env.example (HOST kosong).
+    - Pilih instance RAM ≥ 2 GB.
+    - Pastikan platform tidak mem-buffer respons streaming (Cloud Run:
+      aktifkan HTTP/1.1 dan timeout ≥ 900 detik).
+
+
+================================================================================
+ C. DEMO DI GOOGLE COLAB + NGROK
+================================================================================
+
+Cocok untuk demo/uji coba, BUKAN untuk dipakai harian: runtime mati bila
+tab ditutup lama / maks. ±12 jam, dan IP Colab lebih sering kena CAPTCHA.
+
+C.1 Daftar di dashboard.ngrok.com → salin Authtoken.
+C.2 Buka colab.research.google.com → File → Upload notebook →
+    pilih Upscale_Leads_Colab_Demo.ipynb
+C.3 Klik ikon kunci (Secrets) di sidebar kiri → tambah:
+        NGROK_AUTHTOKEN = <authtoken ngrok>     (aktifkan "Notebook access")
+C.4 Sel 1: isi ADMIN_EMAIL, centang PASANG_OPSI_GRATIS, isi API key yang
+    dimiliki (APIFY_API_TOKENS, FIRECRAWL_API_KEY, GOOGLE_PLACES_API_KEY,
+    SERPER_API_KEY). Jalankan → masukkan password admin saat diminta.
+C.5 Jalankan sel 2 (pasang Node.js, pyngrok, Playwright + BeautifulSoup +
+    Chromium untuk Maps Gratis; ±3–5 menit).
+C.6 Jalankan sel 3 → unggah upscale-leads.zip (sel ini juga memasang
+    paket Node & Chromium untuk Browser Stealth).
+C.7 Jalankan sel 4 (server) lalu sel 5 (ngrok) → klik link https://….ngrok-free.app
+C.8 Kunjungan pertama ngrok menampilkan halaman peringatan → klik "Visit Site".
+
+Tips:
+  - Isi NGROK_DOMAIN (static domain gratis dari dashboard ngrok) agar link tetap.
+  - Opsi "Simpan akun di Drive" menyimpan akun karyawan di Google Drive.
+  - Bila runtime di-reset, ulangi dari sel 1.
+
+
+================================================================================
+ D. PENGATURAN PERTAMA SETELAH DEPLOY
+================================================================================
+
+D.1 Login sebagai admin (email & password dari .env).
+
+D.2 Menu Sumber & Pengaturan:
+    - Cek status: "Browser Stealth" & "Opsi gratis" harus "siap".
+    - Panel "API token Apify": isi 5–10 token → Simpan → Cek sisa kuota.
+    - Panel "API key Firecrawl": isi key → Simpan → Cek sisa kredit.
+    - Panel "Karyawan yang punya akses": tambah akun karyawan
+      (hanya email @upscale.asia). Bagikan password awal secara pribadi;
+      minta karyawan menggantinya di menu yang sama.
+    - (Opsional) Isi URL situs Dinas Pariwisata.
+
+D.3 Pasang sebagai aplikasi (PWA):
+    - Chrome/Edge desktop: ikon "Install" di address bar / tombol
+      "Pasang aplikasi" di sidebar.
+    - Android (Chrome): menu ⋮ → "Instal aplikasi".
+    - iPhone (Safari): tombol Bagikan → "Tambah ke Layar Utama".
+
+D.4 Uji cepat:
+    - Cari Leads → Bisnis → Hotel, DI Yogyakarta, Sleman, sumber OpenStreetMap.
+    - Cari Leads → Calon Buyer → Buyer Tanah, sumber Browser Stealth.
+    - Import Link Maps → tempel 1 link Google Maps.
+
+
+================================================================================
+ E. UPDATE VERSI & BACKUP
+================================================================================
+
+E.1 Yang WAJIB di-backup (berisi akun & API key):
+        upscale-leads/.env
+        upscale-leads/data/users.json
+        upscale-leads/data/apify-keys.json
+        upscale-leads/data/firecrawl-keys.json
+        upscale-leads/data/.session-secret
+    Contoh backup harian otomatis (crontab -e):
+        0 2 * * * tar czf /home/upscale/backup-$(date +\%F).tgz -C /home/upscale/upscale-leads .env data
+
+    Catatan: DATA LEADS tersimpan di browser masing-masing karyawan
+    (IndexedDB), bukan di server. Minta karyawan rutin memakai
+    Sumber & Pengaturan → "Backup (JSON)".
+
+E.2 Update ke versi baru (VPS + PM2)
+    cd ~
+    cp -r upscale-leads upscale-leads-backup-$(date +%F)
+    unzip -o upscale-leads.zip -x 'upscale-leads/.env' 'upscale-leads/data/*'
+    cd upscale-leads
+    npm ci --omit=dev
+    npx playwright install chromium
+    .venv/bin/pip install -r scrapers/requirements.txt
+    pm2 restart upscale-leads
+    pm2 logs upscale-leads --lines 30
+
+    Browser karyawan otomatis memuat versi baru (service worker diperbarui).
+    Bila tampilan belum berubah: tutup semua tab aplikasi lalu buka lagi.
+
+E.3 Update ke versi baru (Docker)
+    unzip -o upscale-leads.zip -x 'upscale-leads/.env' 'upscale-leads/data/*'
+    cd upscale-leads
+    docker build -t upscale-leads .
+    docker rm -f upscale-leads
+    (jalankan lagi perintah docker run di langkah B.3)
+
+
+================================================================================
+ F. MENGATASI MASALAH
+================================================================================
+
+Melihat log:
+    PM2    : pm2 logs upscale-leads
+    Docker : docker logs -f upscale-leads
+    Nginx  : sudo tail -f /var/log/nginx/error.log
+
+"Belum ada akun. Set ADMIN_EMAIL dan ADMIN_PASSWORD"
+    → isi keduanya di .env lalu restart. Akun hanya dibuat bila data/users.json
+      belum ada.
+
+Lupa password admin
+    → hapus data/users.json, isi lagi ADMIN_EMAIL & ADMIN_PASSWORD di .env,
+      restart (SEMUA akun karyawan perlu dibuat ulang), atau minta admin lain
+      me-reset dari panel Karyawan.
+
+Login berhasil tapi langsung kembali ke halaman login
+    → pastikan Nginx mengirim header X-Forwarded-Proto (langkah A.9) dan
+      domain diakses lewat https://.
+
+Hasil pencarian tidak muncul bertahap / berhenti di tengah
+    → di Nginx wajib: proxy_buffering off; proxy_read_timeout 900s;
+      lalu sudo systemctl reload nginx.
+
+"Browser Stealth: belum siap" / "Chromium tidak bisa dijalankan"
+    → sudo npx playwright install-deps chromium
+      npx playwright install chromium
+      pm2 restart upscale-leads
+    → Docker: tambahkan --shm-size=1g.
+
+"Opsi gratis: belum terpasang"
+    → .venv/bin/pip install -r scrapers/requirements.txt
+      .venv/bin/python -m playwright install chromium
+      pastikan PYTHON_BIN di .env menunjuk ke .venv/bin/python, lalu restart.
+
+Mesin pencari meminta verifikasi (CAPTCHA)
+    → normal bila pencarian terlalu sering / IP server/data center.
+      Tunggu 15–30 menit, kurangi STEALTH_MAX_QUERIES, atau gunakan sumber
+      berbayar (Serper, Apify) untuk pemakaian rutin. Aplikasi sengaja tidak
+      memecahkan CAPTCHA.
+
+Token Apify / key Firecrawl selalu "kuota habis"
+    → klik "Cek sisa kuota/kredit"; tambahkan token cadangan; token aktif lagi
+      otomatis setelah siklus bulanannya berganti.
+
+Server kehabisan memori (proses mati sendiri)
+    → naikkan RAM VPS ke 4 GB, atau tambahkan swap:
+        sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+        sudo mkswap /swapfile && sudo swapon /swapfile
+        echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+Port 3000 sudah dipakai
+    → ganti PORT di .env (mis. 3100) dan sesuaikan proxy_pass di Nginx.
+
+
+================================================================================
+ G. CATATAN KEAMANAN & KEPATUHAN
+================================================================================
+
+- Jangan bagikan file .env dan folder data/ (berisi password ter-hash & API key).
+- Gunakan HTTPS (langkah A.11); jangan buka port 3000 ke publik.
+- Nonaktifkan akun karyawan yang keluar lewat panel Karyawan (sesi langsung
+  dikeluarkan).
+- Pakai data lead sesuai UU PDP No. 27/2022: sebutkan identitas, kirim
+  penawaran relevan, hentikan kontak bila diminta, jangan menjual ulang data.
+- Scraping langsung Google Maps (Maps Gratis) & mesin pencari (Browser Stealth)
+  tidak sesuai Ketentuan Layanan penyedianya; untuk pemakaian rutin/skala
+  besar utamakan Google Places API, Serper, atau Apify.
+
+================================================================================

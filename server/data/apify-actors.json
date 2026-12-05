@@ -1,0 +1,64 @@
+{
+  "_petunjuk": "Daftar actor Apify yang dipakai Upscale Leads. Ganti 'actor' atau 'input' bila ingin memakai actor lain dari apify.com/store. Placeholder: {{query}} kata kunci, {{queries}} daftar kata kunci, {{location}} lokasi, {{limit}} jumlah maksimal, {{urls}} daftar URL, {{since}} tanggal mulai (YYYY-MM-DD).",
+
+  "maps": {
+    "label": "Maps by Apify",
+    "actor": "compass/crawler-google-places",
+    "timeoutSecs": 600,
+    "input": {
+      "searchStringsArray": "{{queries}}",
+      "locationQuery": "{{location}}",
+      "maxCrawledPlacesPerSearch": "{{perQuery}}",
+      "language": "id",
+      "countryCode": "id",
+      "skipClosedPlaces": true,
+      "scrapeContacts": "{{scrapeContacts}}",
+      "scrapeSocialMediaProfiles": { "facebooks": false, "instagrams": false, "youtubes": false, "tiktoks": false, "twitters": false },
+      "maximumLeadsEnrichmentRecords": 0
+    }
+  },
+  "maps_urls": {
+    "label": "Maps by Apify (link)",
+    "actor": "compass/crawler-google-places",
+    "timeoutSecs": 600,
+    "input": {
+      "startUrls": "{{startUrls}}",
+      "maxCrawledPlacesPerSearch": "{{perQuery}}",
+      "language": "id",
+      "skipClosedPlaces": true,
+      "scrapeContacts": "{{scrapeContacts}}"
+    }
+  },
+
+  "instagram_business": {
+    "label": "Instagram (Apify)",
+    "actor": "apify/instagram-scraper",
+    "input": { "search": "{{query}}", "searchType": "user", "searchLimit": "{{limit}}", "resultsType": "details", "resultsLimit": "{{limit}}" }
+  },
+  "tiktok_business": {
+    "label": "TikTok (Apify)",
+    "actor": "clockworks/tiktok-scraper",
+    "input": { "searchQueries": ["{{query}}"], "searchSection": "/user", "resultsPerPage": "{{limit}}", "maxProfilesPerQuery": "{{limit}}" }
+  },
+  "facebook_business": {
+    "label": "Facebook (Apify)",
+    "actor": "apify/facebook-search-scraper",
+    "input": { "searchQueries": ["{{query}}"], "searchCategory": "pages", "maxItems": "{{limit}}" }
+  },
+
+  "instagram_buyer": {
+    "label": "Instagram postingan (Apify)",
+    "actor": "apify/instagram-scraper",
+    "input": { "search": "{{hashtag}}", "searchType": "hashtag", "searchLimit": 3, "resultsType": "posts", "resultsLimit": "{{limit}}", "onlyPostsNewerThan": "{{since}}" }
+  },
+  "tiktok_buyer": {
+    "label": "TikTok postingan (Apify)",
+    "actor": "clockworks/tiktok-scraper",
+    "input": { "searchQueries": ["{{query}}"], "searchSection": "/video", "resultsPerPage": "{{limit}}", "oldestPostDateUnified": "{{since}}" }
+  },
+  "facebook_buyer": {
+    "label": "Facebook postingan (Apify)",
+    "actor": "scrapio/facebook-posts-search-scraper",
+    "input": { "query": "{{query}}", "searchQuery": "{{query}}", "maxPosts": "{{limit}}", "maxResults": "{{limit}}", "recentPosts": true }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "upscale-leads",
+  "version": "1.0.0",
+  "description": "PWA lead generation hotel, homestay, restoran, cafe & tour agent se-Indonesia (Upscale)",
+  "main": "server/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.21.0",
+    "playwright": "^1.63.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  }
+}
